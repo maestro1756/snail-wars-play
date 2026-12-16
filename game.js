@@ -1154,7 +1154,7 @@ function aimAt(){
  if(cine&&time<cine.t&&!cine.s.dead){const s=cine.s;return{x:s.x+s.face*10,y:s.y-12,z:B*1.6,s:.5}}
  if(kc){const s=kc.s,q=kc.q;return kc.hit?{x:s.x,y:s.y-12,z:B*1.5,s:.45}:{x:mix(s.x,q.x,.35),y:mix(s.y,q.y,.35)-8,z:B*1.5,s:.32}}
  const pl=fx.find(q=>q.k==='plane'&&(q.tx-q.x)/q.vx>-.35);if(pl)return{x:mix(clamp(pl.x,pl.tx-900,pl.tx+900),pl.tx,.75),y:pl.y+vh*.3/cam.z,z:zf,s:.5};
- if(isBot(team)&&bot&&bot.plan&&bot.plan.tgt&&phase==='move'){const g=bot.plan.tgt;return{x:(me.x+g.x)/2,y:(me.y+g.y)/2-20/cam.z,z:fit(me,g,B*.5),s:.42}}
+ if(isBot(team)&&bot&&bot.plan&&bot.plan.tgt&&phase==='move'){const g=bot.plan.tgt,z=fit(me,g,B*.5),hw=vw*.34/z,hh=vh*.3/z;/* цель далеко и в кадр вместе не влезают: держим бота, смещаясь в сторону цели */return{x:clamp((me.x+g.x)/2,me.x-hw,me.x+hw),y:clamp((me.y+g.y)/2-20/cam.z,me.y-hh,me.y+hh),z,s:.42}}
  const live=shots.filter(q=>!(q.delay>0)),air=live.find(q=>!q.lit&&!SMALL.has(q.k))||live.find(q=>q.k==='rat');
  if(orb){const z=Math.min(zf,vh/560);return{x:orb.x,y:orb.y-vh*.18/z,z,s:.25}}/* сапог: сразу смотрим на место падения, чуть отдалившись, чтобы сапог влетал сверху в кадр */if(slipper){const z=Math.min(zf,vh/650);return{x:slipper.x,y:slipper.min-(slipper.hold?20/z:vh*.28/z),z,s:.2}}if(beam)return{x:beam.x,y:Math.max(beam.y-80,SEA*.4),z:zf,s:.4};
  if(air){const v=.1,q={x:air.x+(air.vx||0)*v,y:air.y+(air.vy||0)*v};
@@ -1427,7 +1427,9 @@ function fsHint(s){const e=$('fsh');e.textContent=_(s);e.hidden=false;clearTimeo
 function fsToggle(){if(fsOn()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}if(!fsCan())return fsHint(IPH?'Полный экран на iPhone: открой игру в Safari, нажми «Поделиться», потом «На экран Домой» и запускай оттуда':'Этот браузер не даёт полный экран. Открой ссылку в Chrome или Safari');try{const p=(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl,{navigationUI:'hide'});if(p&&p.catch)p.catch(e=>{window.fsErr=String(e);fsHint('Этот браузер не даёт полный экран. Открой ссылку в Chrome или Safari')})}catch{fsHint('Этот браузер не даёт полный экран. Открой ссылку в Chrome или Safari')}}
 for(const id of['fs','mfs']){$(id).hidden=APP||STAND;$(id).onclick=fsToggle}
 const fsSync=()=>{for(const id of['fs','mfs'])$(id).classList.toggle('on',fsOn());[60,300].forEach(t=>setTimeout(relayout,t))};document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
-function relayout(){size();if(live())cam.zt=clamp(cam.zt,minZ(),3)}
+/* смена ориентации посреди хода: заново подбираем зум и сдвиг под новый экран и сразу ставим камеру, без проезда */
+let portr=innerHeight>innerWidth;
+function relayout(){size();if(!live())return;cam.zt=clamp(cam.zt,minZ(),3);const p=vh>vw;if(p===portr)return;portr=p;if(phase==='move'&&me&&!cam.free&&!aim){frame();cam.zt=clamp(cam.zt,minZ(),3);cam.snap=1}}
 addEventListener('resize',relayout);
 const vmeta=document.querySelector('meta[name=viewport]'),VM=vmeta&&vmeta.content;
 function unzoom(){if(!vmeta)return;vmeta.content=VM+',minimum-scale=1';setTimeout(()=>{vmeta.content=VM},60)}
