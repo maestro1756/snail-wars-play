@@ -799,7 +799,8 @@ function flyby(k,x,y,s,src){const d=x<s.x?-1:1;let top=y;for(let a=-300;a<=300;a
  sfx('plane',1);fx.push({k:'plane',x:x0,y:Y,vx:d*820,d:3.1,t:0,f:d,tx:x});for(let i=0;i<L[1];i++){const X=x+d*(i-(L[1]-1)/2)*L[2]-d*vx*T-.5*blow(L[0])*T*T;shot(L[0],X,Y+24,d*vx,vy,src,{para:k==='amine'?1:0,delay:Math.max(.05,(X-x0)*d/820)})}}
 /* ===== наведение ульт ===== */
 /* танк: дуга прыжка в выбранное место. Опускаем точку на землю */
-function leapTo(s,x,y){const p=spotAt({leap:1},x,y);if(p.bad)return{bad:p.bad};const dx=p.x-s.x,dy=p.y-s.y;if(hyp(dx,dy)>900)return{bad:'Слишком далеко для прыжка'};/* дуга должна пройти над землёй: если мешает холм, прыгаем выше */const clear=T=>{const vx=dx/T,vy=dy/T-.5*G*T;for(let t=.06;t<T-.1;t+=.04)if(hit(s.x+vx*t,s.y+vy*t+.5*G*t*t))return false;return true};let T=clamp(hyp(dx,dy)/520,.95,1.7);while(T<2.7&&!clear(T))T+=.1;if(T>=2.7)return{bad:'Путь закрыт, прыгай в другое место'};return{x:p.x,y:p.y,T,vx:dx/T,vy:dy/T-.5*G*T}}
+function leapTo(s,x,y){const p=spotAt({leap:1},x,y);if(p.bad)return{bad:p.bad};const dx=p.x-s.x,dy=p.y-s.y;if(hyp(dx,dy)>900)return{bad:'Слишком далеко для прыжка'};/* в полёте танк помечен как прыгающий, а прыжки тянет вниз сильнее (HOPG). Считаем дугу с той же силой, иначе он не долетает */const Gl=G*HOPG;
+/* дуга должна пройти над землёй: если мешает холм, прыгаем выше */const clear=T=>{const vx=dx/T,vy=dy/T-.5*Gl*T;for(let t=.06;t<T-.1;t+=.04)if(hit(s.x+vx*t,s.y+vy*t+.5*Gl*t*t,R+6))return false;return true};let T=clamp(hyp(dx,dy)/520,.95,1.7);while(T<2.7&&!clear(T))T+=.1;if(T>=2.7)return{bad:'Путь закрыт, прыгай в другое место'};return{x:p.x,y:p.y,T,vx:dx/T,vy:dy/T-.5*Gl*T}}
 /* диверсант: враг у метки */
 const stabAt=(s,x,y)=>alive(1-s.team).filter(o=>o.hp>0&&hyp(o.x-x,o.y-y)<230).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];
 /* снайпер: кого заденет луч, если выстрелить сейчас */
