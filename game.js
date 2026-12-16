@@ -456,6 +456,8 @@ function next(){
  if(storm&&turn===stormAt){say('Потоп! Вода поднимается каждый ход',4);sfx('siren',.7)}banner();
  frame();
  if(!tut)speak(me,storm&&turn===stormAt?'storm':me.hp<me.max*.35&&rnd()<.7?'low':rnd()<.45?'me':'turn',true);if(me.ch>=100&&!isBot(team)&&!train()){word(me.x,me.y-70,'УЛЬТА ГОТОВА','#ffb02e',1.3);say(lang==='en'?`Ultimate ready: ${GUN.find(w=>w.ult===me.cls).n}. Press the flame button or E`:`Ульта готова: ${GUN.find(w=>w.ult===me.cls).n}. Жми кнопку с огнём или E`,4)};ui()}
+/* метка в толще земли: поднимаем её на поверхность, чтобы сапог не уходил в камень */
+function surf(x,y){let k=0;while(solid(x,y)&&k++<500)y-=3;return y}
 let sayT=0;function say(s,d=2){$('say').textContent=_(s);sayT=d}
 const howto=w=>lang==='en'?(w.m==='self'?`${w.n}: press Put on, then ${w.d}`:w.m==='melee'?`${w.n}: crawl right up to the enemy, face them and press Strike, ${w.d}`:w.m==='put'?`${w.n}: face the right way and press ${w.k==='rat'?'Release':'Place'}, ${w.d}`:w.m==='tap'?(mark?`${w.n}: press Fire, ${w.d}`:`${w.n}: tap ${_(w.k==='tele'||w.k==='wall'?'свободного места':'врага или места')} on the map`):`${w.n}: pull back from the soldier and release, ${w.d}`):w.m==='self'?`${w.n}: жми «Надеть», потом ${w.d}`:w.m==='melee'?`${w.n}: подползи вплотную к врагу, повернись к нему и жми «Удар!», ${w.d}`:w.m==='put'?`${w.n}: повернись куда нужно и жми «${w.k==='rat'?'Выпустить':'Поставить'}», ${w.d}`:w.m==='tap'?(mark?`${w.n}: жми «Огонь!», ${w.d}`:`${w.n}: коснись ${w.k==='tele'||w.k==='wall'?'свободного места':'врага или места'} на карте`):`${w.n}: тяни от бойца назад и отпусти, ${w.d}`;
 function hint(){if(phase!=='move'||sayT>0)return;const w=GUN[gun],h=isBot(team)||w.ult!==undefined?'':tut?'':me.jet>0?_('Стрелка вверх: тяга. Влево и вправо: толчок вбок'):w.m||(used[w.k]||0)<1&&(gun||seen.crawl)?howto(w):!seen.crawl?_('Держи стрелку, чтобы ползти'):!seen.pan?_('Тяни по небу, чтобы двигать камеру'):'';if($('say').textContent!==h)$('say').textContent=h}
@@ -595,7 +597,7 @@ function strike(){const w=GUN[gun];if(phase!=='move'||!me||!can(gun))return;cons
  if(k==='u4'&&!stabAt(s,x,y)){say('Коснись врага, которого бить',2);return}
  if(k==='wall'){const gy=ground(x,y);if(hyp(x-s.x,y-s.y)>480){say('Слишком далеко. Ставь плиту рядом с бойцом',2);return}if(!gy||gy>SEA-20||solid(x,y)){say('Там занято, выбери другое место',1.6);return}spend();land1({k,x,y:gy-1,team:s.team,own:s});speak(s,'fire',true);phase='flight';ui();leaveNow(k);return}
  if(k==='tele'){if(hit(x,y,R+1)||y>SEA-12||x<20||x>W-20){say('Там занято, выбери другое место',1.6);return}spend();sfx('tele',.9);fx.push({k:'tele',x:s.x,y:s.y,t:0,d:.7},{k:'tele',x,y,t:0,d:.7});s.x=x;s.y=y;loose(s,0,0);phase='settle'}
- else{spend();speak(s,w.ult!==undefined?'ult':'heavy',true);if(k==='u4')stab(s,{x,y});else if(k==='boot')slipper={x,y:y-700,vy:150,min:y-25,src,wait:.8};
+ else{spend();speak(s,w.ult!==undefined?'ult':'heavy',true);if(k==='u4')stab(s,{x,y});else if(k==='boot'){const by=surf(x,y);slipper={x,y:by-700,vy:150,min:by-25,src,wait:.8}}
   else if(k==='horn'){sfx('horn',.8);const foe=snails.filter(o=>!o.dead&&o.team!==team).sort((p,q)=>hyp(p.x-x,p.y-y)-hyp(q.x-x,q.y-y))[0];for(let i=0;i<7;i++)bees.push({x:s.x+rnd(-9,9),y:s.y-18+rnd(-9,9),vx:rnd(-90,90),vy:rnd(-200,-90),t:12,team,own:s,foe,ph:rnd(9)})}
   else if(w.sky)flyby(k,x,y,s,src);
   else if(k==='orbit'){const gy=ground(x,Math.max(40,y-300))||y;orb={x,y:gy,t:2,src};sfx('siren',.55,1.3)}
@@ -1409,7 +1411,7 @@ cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(myPut()&&e.pointerType==='m
  if(p.far){cam.x-=dx/cam.z;cam.y-=dy/cam.z;cam.free=true;seen.pan=true;bound()}};
 const drop=e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);pinch=null;if(jetP&&jetP.id===e.pointerId){jetP=null;return}for(const q of pts.values())q.far=true;if(!p)return;if(aim&&aim.id===e.pointerId){const a=aim;aim=null;if(e.type==='pointerup'&&a.p>0&&ready())fire(a.x,a.y,a.p);return}
  if(e.type==='pointerup'&&!p.far&&!pts.size&&myPut()){const w=toWorld(p.x,p.y);ghostP=spotAt(me,w.x,w.y);putUi();if(e.pointerType==='mouse')tryPut();return}
- if(e.type==='pointerup'&&!p.far&&phase==='move'&&!isBot(team)&&GUN[gun].m==='tap'&&(!tut||STEPS[tut.i].guns)){const m=toWorld(p.x,p.y);if(mark&&hyp(m.x-mark.x,m.y-mark.y)*cam.z<34&&!$('go').hidden){strike();return}mark=m;sayT=0;ui()}};cv.onpointerup=cv.onpointercancel=drop;
+ if(e.type==='pointerup'&&!p.far&&phase==='move'&&!isBot(team)&&GUN[gun].m==='tap'&&(!tut||STEPS[tut.i].guns)){const m=toWorld(p.x,p.y);if(GUN[gun].k==='boot')m.y=surf(m.x,m.y);if(mark&&hyp(m.x-mark.x,m.y-mark.y)*cam.z<34&&!$('go').hidden){strike();return}mark=m;sayT=0;ui()}};cv.onpointerup=cv.onpointercancel=drop;
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!live()||aim)return;zoomAt(Math.exp(-clamp(e.deltaY,-80,80)*(e.ctrlKey?.012:.0035)),e.clientX,e.clientY)},{passive:false});
 addEventListener('keydown',e=>{if(!live())return;const c=e.code,d={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[c];if(d||/^Arrow|Space|Enter|Tab/.test(c))e.preventDefault();if(e.repeat)return;if(c==='KeyF'&&inAir()){doBlock(1-team);return}
  if(c==='KeyC')$('home').click();else if(c==='Equal')$('zi').click();else if(c==='Minus')$('zo').click();else if(c==='Escape')box(false);if(isBot(team))return;if(phase==='place'){if(c==='Enter')tryPut();else if(c==='KeyR')$('prnd').click();return}
