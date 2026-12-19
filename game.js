@@ -40,7 +40,7 @@ const GUN=[
  {k:'jet',n:'Джетпак',a:3,m:'self',util:1,d:'толчки вверх и вбок, топлива надолго, но слушается туговато'},
  {k:'tele',n:'Телепорт',a:2,m:'tap',d:'перенесёт тебя в любую точку'},
  {k:'horn',n:'Шершни',a:1,m:'tap',d:'рой найдёт врага у метки'},
- {k:'air',n:'Авиаудар',a:2,m:'tap',sky:1,d:'бомбардировщик сбросит шесть бомб в ряд'},
+ {k:'air',n:'Авиаудар',a:1,m:'tap',sky:1,d:'бомбардировщик сбросит шесть бомб в ряд'},
  {k:'anap',n:'Напалм с неба',a:1,m:'tap',sky:1,d:'бомбардировщик зальёт полосу огнём'},
  {k:'amine',n:'Минный дождь',a:1,m:'tap',sky:1,d:'бомбардировщик засеет землю минами'},
  {k:'bust',n:'Бетонобой',a:1,m:'tap',sky:1,d:'бомба пробьёт землю и рванёт в глубине'},
@@ -984,7 +984,7 @@ function think(dt){if(!bot)bot={t:rnd(1.5,2.3),n:0,f:0};const s=me;
  if(bot.plan){const P=bot.plan;P.t-=dt;if(s.mode!=='grip'&&!s.shell)return;if(P.t<=0){bot.plan=null;P.fn();if(phase==='move'&&bot){bot.t=.3;bot.job=null;if(++bot.f>3)stop()}}return}
  if(bot.go){bot.wt=(bot.wt||0)+dt;if(steer(dt,bot.go.x)||bot.wt>15||clock<9){halt();if(s.mode!=='grip')return;bot.wt=0;bot.go=null;bot.t=.25;bot.came=1}return}
  /* сначала игрок видит, чей ход, потом бот думает */bot.t-=dt;if(bot.t>0||s.mode!=='grip')return;if(s.shell){hide();bot.t=.4;return}
- const foes=alive(1-team).filter(f=>f.hp>0);if(!foes.length){stop();return}const lv=botLevel,err=HAND[lv],has=k=>can(GI[k]),far=[130,380,620][lv];
+ const foes=alive(1-team).filter(f=>f.hp>0);if(!foes.length){stop();return}const lv=botLevel,err=HAND[lv],has=k=>can(GI[k]),far=[130,500,620][lv];
  if(s.ch>=100&&botUlt(foes,err))return;
  /* обдумывает по одному месту за кадр, чтобы игра не дёргалась */
  if(!bot.job){const P=[{x:s.x,y:s.y,d:0}];if(!bot.came)for(const d of[-1,1]){const r=route(s,d,far,lv>1?60:80);P.push(...r.slice(0,9))}bot.job={P,i:0,A:[]}}
@@ -993,7 +993,7 @@ function think(dt){if(!bot)bot={t:rnd(1.5,2.3),n:0,f:0};const s=me;
  const rest=turn-sureT[team]<8&&turn>=sureT[team],score=o=>o.v-(rest&&SURE.has(o.k)?60:0)-o.at.danger*[.1,.35,.5][lv]-o.at.d/45+o.at.loot;
  if(!J.top){J.A.sort((a,b)=>score(b)-score(a));const T=[J.P[0]];for(const o of J.A)if(T.length<(lv?3:2)&&!T.includes(o.at))T.push(o.at);for(const p of J.P)if(p.loot&&!T.includes(p)&&T.length<4)T.push(p);J.top=T;J.k=0;J.B=[];return}
  if(J.k<J.top.length*4){const p=J.top[J.k>>2],part=J.k%4+1;J.k++;J.B.push(...options(ghost(p),foes,has,err,part).map(o=>({...o,at:p})));return}
- const L=[...J.A,...J.B].map(o=>({...o,q:score(o)+rnd([26,11,3][lv])})).sort((a,b)=>b.q-a.q),b=L[0];bot.job=null;
+ const L=[...J.A,...J.B].map(o=>({...o,q:score(o)+rnd([26,6,3][lv])})).sort((a,b)=>b.q-a.q),b=L[0];bot.job=null;
  if(TEST&&window.BOTL)BOTL.push({n:s.name,x:s.x|0,y:s.y|0,k:b&&b.k,v:b&&b.v|0,q:b&&b.q|0,to:b&&b.at.x|0,c:L.length,hp:s.hp,turn,a:b&&b.a,p:b&&b.p,f:foes.map(o=>[o.x|0,o.y|0])});
  /* телепорт: раненый под прицелом уходит в укрытие, раненый без хорошего удара прыгает к аптечке */
  if(lv&&has('tele')&&(!b||b.v<45)){const hurtB=s.hp<s.max*.45,hot=J.P[0].danger;let e=null;if(hurtB)e=medSpot(s,foes);if(!e&&hurtB&&hot>=20)e=refuge(s,foes,'hide');if(e&&(e.med||hot-e.d>=12)){gun=GI.tele;mark=e;strike();return}}
@@ -1012,7 +1012,7 @@ function medSpot(s,foes){let b=null;for(const c of crates){if(c.para||c.off||c.t
    Бот знает, куда хочет попасть, но бросает как человек: чем дальше и чем сильнее ветер, тем грубее.
    Первый бросок по новой цели самый неточный, потом он видит промах и поправляется: ошибка с каждым разом меньше.
    Сдвинулся он или цель, пристрелка начинается заново */
-const HAND=[.15,.1,.048],gauss=()=>(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))/1.73;
+/* 19.12 Ахмад: боты стали лёгкими, «Боец» и «Ветеран» на четверть метче */const HAND=[.15,.06,.036],gauss=()=>(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))/1.73;
 function hand(s,f,k){const z=s.zero,same=z&&f&&z.f===f&&hyp(z.x-s.x,z.y-s.y)<70&&hyp(z.fx-f.x,z.fy-f.y)<90,n=same?z.n+1:0,D=f?hyp(f.x-s.x,f.y-s.y):600,e=HAND[botLevel]*clamp(.45+D/1100,.5,1.7)*(1+Math.abs(blow(k))/WA*.5);
  let a=gauss()*e,p=gauss()*e*1.15;if(same){/* поправка от прошлого промаха, а не новый бросок монеты */a=-z.a*.35+a*.45;p=-z.p*.35+p*.45}if(f)s.zero={x:s.x,y:s.y,f,fx:f.x,fy:f.y,n,a,p};return[a,p]}
 /* метка для удара с неба: тоже на глаз */
